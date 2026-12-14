@@ -90,6 +90,31 @@ uv run examples/train_robomimic.py \
 uv run examples/train_robomimic.py task=lift_ph_state_abs network=chiunet
 ```
 
+### Manifold adherence evaluation
+
+Both commands default to the released Chi-UNet state checkpoints for regression and flow. Use `--help` on each subcommand for local checkpoint and dataset overrides.
+
+```bash
+# Paired predictions and replayed action chunks from three fixed Push-T resets
+uv run python -m examples.eval_manifold pusht --seeds 0 1 2 --output outputs/manifold/pusht
+
+# Three fixed observations just before demonstrations first make contact
+uv run python -m examples.eval_manifold pusht --demo-frames 0:47 1:31 2:8 --output outputs/manifold/pusht-contact
+
+# Three Tool-Hang states and two action perturbations per state
+uv run python -m examples.eval_manifold tool-hang --states 3 --perturbations 2 --output outputs/manifold/tool-hang-smoke
+
+# Tool-Hang on a CUDA server using the locked environment
+bash examples/run_manifold_vps.sh smoke
+bash examples/run_manifold_vps.sh full
+```
+
+On Ubuntu, install Git, a C/C++ compiler, CMake, and the system OpenGL and EGL libraries before syncing. The launcher runs `uv sync --frozen`, activates the project environment, and checks CUDA. The full run evaluates 32 states with 64 perturbations each. Set `MANIFOLD_DEVICE=cpu` before the launcher command for a CPU smoke test.
+
+Push-T saves PNG and SVG figures and a JSON file with the planned targets, executed pusher paths, and contacts. Dashed lines show the targets and solid lines show the simulated paths. All methods share the initial observation, and Flow starts from zero at each integration budget. For `--demo-frames` the policy sees recorded observation history and the simulator restores the last recorded pose with reset velocities.
+
+Tool-Hang perturbs the normalized expert action at a saved simulator state, then pairs all methods on the resulting observation. It uses the dataset's train and validation masks when available for expert neighbors and queries, respectively. It finds neighbors using the normalized current observation and measures the uncentered projection residual of the flattened, normalized executable action chunk. It also reports reconstruction L2 on the corresponding clean demonstrations. The run saves per-perturbation scores, aggregated scores, normalized predictions, and the sampling settings. Released checkpoint training splits can differ from this evaluation split.
+
 ### Configuration
 
 ```bash
